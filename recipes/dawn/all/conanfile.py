@@ -6,7 +6,7 @@ from conan.tools.system import PyEnv
 import os
 
 
-required_conan_version = ">=2.4"
+required_conan_version = ">=2.26"
 
 
 class PackageConan(ConanFile):
@@ -29,7 +29,7 @@ class PackageConan(ConanFile):
         cmake_layout(self, src_folder="src")
 
     def requirements(self):
-        self.requires("abseil/[>=20230125.3 <=20260817.0]")
+        self.requires("abseil/[>=20240722.0 <=20260817.0]")
         self.requires("spirv-headers/1.5.4")
 
     def validate(self):
@@ -51,7 +51,7 @@ class PackageConan(ConanFile):
         tc.cache_variables["DAWN_ENABLE_INSTALL"] = True
         tc.cache_variables["DAWN_BUILD_SAMPLES"] = False
         tc.cache_variables["DAWN_BUILD_TESTS"] = False
-        tc.cache_variables["DAWN_ENABLE_PIC"] = False
+        tc.cache_variables["DAWN_ENABLE_PIC"] = self.options.get_safe("fPIC", True)
         tc.cache_variables["DAWN_BUILD_PROTOBUF"] = False
         tc.cache_variables["TINT_BUILD_TESTS"] = False
         tc.cache_variables["DAWN_USE_GLFW"] = False
@@ -85,4 +85,4 @@ class PackageConan(ConanFile):
         if self.settings.os == "Macos":
             self.cpp_info.frameworks = ["Foundation", "IOSurface", "QuartzCore", "Cocoa", "IOKit", "Metal"]
         elif self.settings.os in ["Linux", "FreeBSD"]:
-            self.cpp_info.system_libs = ["pthread"]
+            self.cpp_info.system_libs = ["pthread", "dl"]
