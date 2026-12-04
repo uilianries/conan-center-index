@@ -27,28 +27,34 @@ class PackageConan(ConanFile):
     default_options = {"shared": False, "fPIC": True}
     implements = ["auto_shared_fpic"]
 
+    def export_sources(self):
+        copy(self, "conan_deps.cmake", self.recipe_folder, os.path.join(self.export_sources_folder, "src"))
+
     def layout(self):
         cmake_layout(self, src_folder="src")
 
     def requirements(self):
-       pass
+        self.requires("abseil/[>=20230125.3 <=20260817.0]")
 
     def validate(self):
-        check_min_cppstd(self, 14)
+        check_min_cppstd(self, 20)
 
-    # if a tool other than the compiler or CMake newer than 3.15 is required to build the project (pkgconf, bison, flex etc)
     def build_requirements(self):
-        self.tool_requires("cmake/[>=3.16 <4]")
+        self.tool_requires("cmake/[>=3.22]")
 
     def source(self):
         get(self, **self.conan_data["sources"][self.version], strip_root=True)
 
     def generate(self):
         tc = CMakeToolchain(self)
-        tc.cache_variables["PACKAGE_BUILD_TESTS"] = False
+        tc.cache_variables["DAWN_ENABLE_INSTALL"] = True
+        tc.cache_variables["DAWN_BUILD_SAMPLES"] = False
+        tc.cache_variables["DAWN_BUILD_TESTS"] = False
+        tc.cache_variables["DAWN_ENABLE_PIC"] = False
+        tc.cache_variables["DAWN_BUILD_PROTOBUF"] = False
+        tc.cache_variables["CMAKE_PROJECT_Dawn_INCLUDE"] = os.path.join(self.source_folder, "conan_deps.cmake")
         tc.generate()
 
-        # In case there are dependencies listed under requirements, CMakeDeps should be used
         deps = CMakeDeps(self)
         deps.generate()
 
@@ -62,8 +68,6 @@ class PackageConan(ConanFile):
         cmake = CMake(self)
         cmake.install()
 
-        # Some files extensions and folders are not allowed. Please, read the FAQs to get informed.
-        # Consider disabling these at first to verify that the package_info() output matches the info exported by the project.
         rmdir(self, os.path.join(self.package_folder, "lib", "pkgconfig"))
         rmdir(self, os.path.join(self.package_folder, "lib", "cmake"))
         rmdir(self, os.path.join(self.package_folder, "share"))
