@@ -1,21 +1,10 @@
 #include <cstdlib>
-#include "package/foobar.hpp"
+#include <iostream>
+#include <webgpu/webgpu.h>
 
-
-int main(void) {
-    /*
-     * TODO: Remove this comment before pushing the testing code;
-     *
-     * Create a minimal usage for the target project here;
-     * Avoid upstream full examples, or code bigger than 15 lines;
-     * Avoid networking connections;
-     * Avoid background apps or servers;
-     * Avoid GUI apps;
-     * Avoid extra files like images, sounds and other binaries;
-     * The propose is testing the generated artifacts ONLY;
-    */
-
-    foobar.print_version();
-
+int main() {
+    WGPUInstance instance = wgpuCreateInstance(nullptr);
+    wgpuInstanceRelease(instance);
+    std::cout << "Dawn test package passed" << std::endl;
     return EXIT_SUCCESS;
 }

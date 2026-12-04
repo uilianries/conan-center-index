@@ -1,17 +1,12 @@
 from conan import ConanFile
-from conan.errors import ConanInvalidConfiguration
 from conan.tools.build import check_min_cppstd
 from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
-from conan.tools.files import apply_conandata_patches, copy, export_conandata_patches, get, rm, rmdir
-from conan.tools.microsoft import is_msvc, is_msvc_static_runtime
+from conan.tools.files import copy, get, rmdir
+from conan.tools.system import PyEnv
 import os
 
 
-required_conan_version = ">=2.0.9"
-
-#
-# INFO: Please, remove all comments before pushing your PR!
-#
+required_conan_version = ">=2.4"
 
 
 class PackageConan(ConanFile):
@@ -35,6 +30,7 @@ class PackageConan(ConanFile):
 
     def requirements(self):
         self.requires("abseil/[>=20230125.3 <=20260817.0]")
+        self.requires("spirv-headers/1.5.4")
 
     def validate(self):
         check_min_cppstd(self, 20)
@@ -46,16 +42,29 @@ class PackageConan(ConanFile):
         get(self, **self.conan_data["sources"][self.version], strip_root=True)
 
     def generate(self):
+        pyenv = PyEnv(self)
+        pyenv.install(["Jinja2~=3.0", "MarkupSafe~=3.0"])
+        pyenv.generate()
+
         tc = CMakeToolchain(self)
+        tc.cache_variables["Python3_EXECUTABLE"] = pyenv.env_exe
         tc.cache_variables["DAWN_ENABLE_INSTALL"] = True
         tc.cache_variables["DAWN_BUILD_SAMPLES"] = False
         tc.cache_variables["DAWN_BUILD_TESTS"] = False
         tc.cache_variables["DAWN_ENABLE_PIC"] = False
         tc.cache_variables["DAWN_BUILD_PROTOBUF"] = False
+        tc.cache_variables["TINT_BUILD_TESTS"] = False
+        tc.cache_variables["DAWN_USE_GLFW"] = False
+        tc.cache_variables["TINT_BUILD_CMD_TOOLS"] = False
+        tc.cache_variables["TINT_BUILD_GLSL_VALIDATOR"] = False
+        # INFO: Dawn requires BUILD_SHARED_LIBS=OFF whenever DAWN_BUILD_MONOLITHIC_LIBRARY is SHARED or STATIC
+        tc.cache_variables["BUILD_SHARED_LIBS"] = False
+        tc.cache_variables["DAWN_BUILD_MONOLITHIC_LIBRARY"] = "SHARED" if self.options.shared else "STATIC"
         tc.cache_variables["CMAKE_PROJECT_Dawn_INCLUDE"] = os.path.join(self.source_folder, "conan_deps.cmake")
         tc.generate()
 
         deps = CMakeDeps(self)
+        deps.set_property("spirv-headers", "cmake_target_aliases", ["SPIRV-Headers"])
         deps.generate()
 
     def build(self):
@@ -67,27 +76,13 @@ class PackageConan(ConanFile):
         copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "licenses"))
         cmake = CMake(self)
         cmake.install()
-
-        rmdir(self, os.path.join(self.package_folder, "lib", "pkgconfig"))
         rmdir(self, os.path.join(self.package_folder, "lib", "cmake"))
-        rmdir(self, os.path.join(self.package_folder, "share"))
-        rm(self, "*.pdb", self.package_folder, recursive=True)
 
     def package_info(self):
-        # library name to be packaged
-        self.cpp_info.libs = ["package_lib"]
-        # if package has an official FindPACKAGE.cmake listed in https://cmake.org/cmake/help/latest/manual/cmake-modules.7.html#find-modules
-        # examples: bzip2, freetype, gdal, icu, libcurl, libjpeg, libpng, libtiff, openssl, sqlite3, zlib...
-        self.cpp_info.set_property("cmake_module_file_name", "PACKAGE")
-        self.cpp_info.set_property("cmake_module_target_name", "PACKAGE::PACKAGE")
-        # if package provides a CMake config file (package-config.cmake or packageConfig.cmake, with package::package target, usually installed in <prefix>/lib/cmake/<package>/)
-        self.cpp_info.set_property("cmake_file_name", "package")
-        self.cpp_info.set_property("cmake_target_name", "package::package")
-        # if package provides a pkgconfig file (package.pc, usually installed in <prefix>/lib/pkgconfig/)
-        self.cpp_info.set_property("pkg_config_name", "package")
-
-        # If they are needed on Linux, m, pthread and dl are usually needed on FreeBSD too
-        if self.settings.os in ["Linux", "FreeBSD"]:
-            self.cpp_info.system_libs.append("m")
-            self.cpp_info.system_libs.append("pthread")
-            self.cpp_info.system_libs.append("dl")
+        self.cpp_info.set_property("cmake_file_name", "Dawn")
+        self.cpp_info.set_property("cmake_target_name", "dawn::webgpu_dawn")
+        self.cpp_info.libs = ["webgpu_dawn"]
+        if self.settings.os == "Macos":
+            self.cpp_info.frameworks = ["Foundation", "IOSurface", "QuartzCore", "Cocoa", "IOKit", "Metal"]
+        elif self.settings.os in ["Linux", "FreeBSD"]:
+            self.cpp_info.system_libs = ["pthread"]
