@@ -30,7 +30,12 @@ class PackageConan(ConanFile):
 
     def requirements(self):
         self.requires("abseil/[>=20240722.0 <=20260817.0]")
-        self.requires("spirv-headers/1.5.4")
+        self.requires("spirv-headers/1.4.357.0")
+        if self.settings.os == "Linux":
+            self.requires("vulkan-headers/1.4.357.0")
+            self.requires("vulkan-utility-libraries/1.4.357.0")
+            self.requires("spirv-tools/1.4.357.0")
+            self.requires("opengl-registry/20240721")
 
     def validate(self):
         check_min_cppstd(self, 20)
