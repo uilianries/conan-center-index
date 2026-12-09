@@ -24,12 +24,7 @@ class PackageConan(ConanFile):
     implements = ["auto_shared_fpic"]
 
     def export_sources(self):
-        copy(
-            self,
-            "conan_deps.cmake",
-            self.recipe_folder,
-            os.path.join(self.export_sources_folder, "src"),
-        )
+        copy(self, "conan_deps.cmake", self.recipe_folder, os.path.join(self.export_sources_folder, "src"))
 
     def layout(self):
         cmake_layout(self, src_folder="src")
@@ -45,13 +40,8 @@ class PackageConan(ConanFile):
 
     def validate(self):
         check_min_cppstd(self, 20)
-        if (
-            self.settings.os == "Linux"
-            and self.dependencies["spirv-tools"].options.shared
-        ):
-            raise ConanInvalidConfiguration(
-                "Dawn requires private headers from SPIRV-Tools only available in its static build. See https://github.com/KhronosGroup/SPIRV-Tools/issues/3909"
-            )
+        if self.settings.os == "Linux" and self.dependencies["spirv-tools"].options.shared:
+            raise ConanInvalidConfiguration("Dawn requires private headers from SPIRV-Tools only available in its static build. See https://github.com/KhronosGroup/SPIRV-Tools/issues/3909")
 
     def build_requirements(self):
         self.tool_requires("cmake/[>=3.22]")
@@ -68,12 +58,7 @@ class PackageConan(ConanFile):
         opengl_registry = self.dependencies["opengl-registry"].cpp_info.resdirs[0]
         khr_include = self.dependencies["khrplatform"].cpp_info.includedirs[0]
         egl_registry = os.path.join(self.generators_folder, "egl-registry")
-        copy(
-            self,
-            "khrplatform.h",
-            os.path.join(khr_include, "KHR"),
-            os.path.join(egl_registry, "api", "KHR"),
-        )
+        copy(self, "khrplatform.h", os.path.join(khr_include, "KHR"), os.path.join(egl_registry, "api", "KHR"))
 
         tc = CMakeToolchain(self)
         tc.cache_variables["Python3_EXECUTABLE"] = pyenv.env_exe
@@ -89,15 +74,9 @@ class PackageConan(ConanFile):
         # INFO: Dawn requires BUILD_SHARED_LIBS=OFF whenever DAWN_BUILD_MONOLITHIC_LIBRARY is SHARED or STATIC
         tc.cache_variables["BUILD_SHARED_LIBS"] = False
         tc.cache_variables["DAWN_SUPPORTS_CXX_MODULES"] = False
-        tc.cache_variables["DAWN_BUILD_MONOLITHIC_LIBRARY"] = (
-            "SHARED" if self.options.shared else "STATIC"
-        )
-        tc.cache_variables["CMAKE_PROJECT_Dawn_INCLUDE"] = os.path.join(
-            self.source_folder, "conan_deps.cmake"
-        )
-        tc.cache_variables["DAWN_OPENGL_REGISTRY_DIR"] = opengl_registry.replace(
-            "\\", "/"
-        )
+        tc.cache_variables["DAWN_BUILD_MONOLITHIC_LIBRARY"] = "SHARED" if self.options.shared else "STATIC"
+        tc.cache_variables["CMAKE_PROJECT_Dawn_INCLUDE"] = os.path.join(self.source_folder, "conan_deps.cmake")
+        tc.cache_variables["DAWN_OPENGL_REGISTRY_DIR"] = opengl_registry.replace("\\", "/")
         tc.cache_variables["DAWN_EGL_REGISTRY_DIR"] = egl_registry.replace("\\", "/")
         tc.generate()
 
@@ -111,12 +90,7 @@ class PackageConan(ConanFile):
         cmake.build()
 
     def package(self):
-        copy(
-            self,
-            "LICENSE",
-            self.source_folder,
-            os.path.join(self.package_folder, "licenses"),
-        )
+        copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "licenses"))
         cmake = CMake(self)
         cmake.install()
         rmdir(self, os.path.join(self.package_folder, "lib", "cmake"))
@@ -126,13 +100,6 @@ class PackageConan(ConanFile):
         self.cpp_info.set_property("cmake_target_name", "dawn::webgpu_dawn")
         self.cpp_info.libs = ["webgpu_dawn"]
         if self.settings.os == "Macos":
-            self.cpp_info.frameworks = [
-                "Foundation",
-                "IOSurface",
-                "QuartzCore",
-                "Cocoa",
-                "IOKit",
-                "Metal",
-            ]
+            self.cpp_info.frameworks = ["Foundation", "IOSurface", "QuartzCore", "Cocoa", "IOKit", "Metal"]
         elif self.settings.os in ["Linux", "FreeBSD"]:
             self.cpp_info.system_libs = ["pthread", "dl"]
