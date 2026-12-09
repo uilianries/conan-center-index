@@ -37,6 +37,7 @@ class PackageConan(ConanFile):
             self.requires("vulkan-utility-libraries/1.4.357.0")
             self.requires("spirv-tools/1.4.357.0")
             self.requires("opengl-registry/20240721")
+            self.requires("khrplatform/cci.20200529")
 
     def validate(self):
         check_min_cppstd(self, 20)
